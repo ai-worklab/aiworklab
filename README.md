@@ -1,5 +1,5 @@
 <a href="https://aiworklab.com">
-  <img src=".github/aiworklab/cli-card.png" alt="aiworklab CLI. Explain it. Then merge it. A coding agent for your terminal: before it merges a significant change, you explain it in your own words and your model checks you against the diff." width="100%">
+  <img src=".github/aiworklab/cli-card.png" alt="aiworklab CLI. Explain it. Then merge it. A coding agent for your terminal: before it merges a significant change, you explain it in your own words and your model checks you against the diff. curl -fsSL https://aiworklab.com/install | bash" width="100%">
 </a>
 
 <p align="center">
@@ -24,6 +24,12 @@
 One command, on macOS, Linux or Windows (Git Bash):
 
 ```sh
+curl -fsSL https://aiworklab.com/install | bash
+```
+
+`aiworklab.com/install` serves the [`install`](install) script from this repository. To fetch it from GitHub directly:
+
+```sh
 curl -fsSL https://raw.githubusercontent.com/ai-worklab/aiworklab/main/install | bash
 ```
 
@@ -39,8 +45,8 @@ On first launch, aiworklab asks you to sign in with an account you already have 
 | | |
 | --- | --- |
 | **Update** | `aiworklab upgrade` (aiworklab also checks for new releases on its own) |
-| **A specific version** | `curl -fsSL https://raw.githubusercontent.com/ai-worklab/aiworklab/main/install \| bash -s -- --version 2.5.1-awl.1` |
-| **Uninstall** | `curl -fsSL https://raw.githubusercontent.com/ai-worklab/aiworklab/main/install \| bash -s -- --uninstall` |
+| **A specific version** | `curl -fsSL https://aiworklab.com/install \| bash -s -- --version 2.5.1-awl.2` |
+| **Uninstall** | `curl -fsSL https://aiworklab.com/install \| bash -s -- --uninstall` |
 | **Where things live** | Binary in `~/.aiworklab/bin`; sessions and settings in `~/.local/share/aiworklab` and `~/.config/aiworklab` |
 
 aiworklab keeps its own folders and its own background-service port, so it runs side by side with an OpenCode install without sharing state.

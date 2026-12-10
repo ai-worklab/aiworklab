@@ -136,3 +136,42 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.build.outputs.version }}
+
+  # Installs the release the way users will, with the one-line command, and checks that it runs out of the box.
+  verify-install:
+    needs: [build, publish]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, e2e: true }
+          - { os: ubuntu-24.04-arm, e2e: false }
+          - { os: macos-14, e2e: true }
+          - { os: windows-latest, e2e: false }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Install with the one-line command
+        run: curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/install" | bash
+
+      - name: Check the installed version
+        run: |
+          set -euo pipefail
+          binary="$HOME/.aiworklab/bin/aiworklab"
+          [[ -f "$binary" ]] || binary="$binary.exe"
+          "$binary" --version | tee version.txt
+          grep -F "$VERSION" version.txt
+
+      - name: End to end, with no keys or configuration
+        if: matrix.e2e
+        run: AIWORKLAB_BIN="$HOME/.aiworklab/bin/aiworklab" script/aiworklab/e2e.sh

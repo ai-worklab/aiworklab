@@ -35,6 +35,10 @@ process.env.no_proxy = noProxy
 // The pane's OSC 7577 program resume token must not reach any child: the service, shells or session environments.
 delete process.env.OSC7577_TOKEN
 
+// aiworklab: people sign in with their own account or key, so OpenCode's hosted free models are off. Inherited by
+// the background service. Set OPENCODE_DISABLE_FREE_MODELS=0 to turn them back on.
+process.env.OPENCODE_DISABLE_FREE_MODELS ??= "1"
+
 ensurePluginRuntime()
 
 if (process.env.OPENCODE_SSH_ASKPASS_PORT) {

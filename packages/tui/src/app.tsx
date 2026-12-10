@@ -50,6 +50,7 @@ import {
 } from "./context/runtime"
 import { DialogProvider, useDialog } from "./ui/dialog"
 import { DialogIntegration } from "./component/dialog-integration"
+import { DialogSignIn } from "./component/aiworklab-sign-in"
 import { ErrorComponent } from "./component/error-component"
 import { PluginRouteMissing } from "./component/plugin-route-missing"
 import { EditorContextProvider } from "./context/editor"
@@ -778,6 +779,24 @@ function App() {
   })
 
   const connected = useConnected()
+
+  // aiworklab: a new user signs in with their own account or key before the first prompt. Offered once per launch,
+  // after integrations, providers and models have loaded, so an existing connection never flashes the dialog.
+  let signInOffered = false
+  createEffect(() => {
+    if (signInOffered || !plugins.ready() || client.connection.status() !== "connected") return
+    const loaded = [
+      data.location.integration.list(location.ref),
+      data.location.provider.list(location.ref),
+      data.location.model.list(location.ref),
+    ].every((list) => list !== undefined)
+    if (!loaded) return
+    signInOffered = true
+    if (connected()) return
+    if (process.env.OPENCODE_DRIVE || process.env.OPENCODE_STORY || process.env.OPENCODE_ROUTE) return
+    dialog.replace(() => <DialogSignIn onConnected={(integrationID) => openAfterSignIn(local, dialog, integrationID)} />)
+  })
+
   const appCommands = createMemo(() =>
     [
       {

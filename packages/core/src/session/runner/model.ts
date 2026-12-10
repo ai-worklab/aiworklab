@@ -17,7 +17,8 @@ export class ModelNotSelectedError extends Schema.TaggedError<ModelNotSelectedEr
   { sessionID: SessionSchema.ID },
 ) {
   override get message() {
-    return `No model is available for session ${this.sessionID}`
+    // aiworklab: tell a new user how to get a model.
+    return `No model is available for session ${this.sessionID}. Sign in with your ChatGPT, Claude or GitHub Copilot account, or an API key: run \`aiworklab auth login\`, or /connect in aiworklab.`
   }
 }
 

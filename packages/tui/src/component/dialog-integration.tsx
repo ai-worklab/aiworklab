@@ -46,15 +46,14 @@ import {
   type FormAnswerField,
 } from "../util/form"
 
+// aiworklab: the accounts and keys people already have come first; OpenCode's own services are listed with the rest.
 const INTEGRATION_PRIORITY: Record<string, number> = {
-  opencode: 0,
-  "opencode-go": 1,
-  "google-ai-plan": 2,
-  openai: 3,
-  anthropic: 4,
-  "claude-agent": 5,
-  "github-copilot": 6,
-  google: 7,
+  openai: 0,
+  "claude-agent": 1,
+  "github-copilot": 2,
+  anthropic: 3,
+  google: 4,
+  "google-ai-plan": 5,
 }
 
 type ConnectMethod = Exclude<IntegrationInfo["methods"][number], { type: "env" }>

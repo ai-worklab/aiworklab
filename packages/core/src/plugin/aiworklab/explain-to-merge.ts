@@ -73,13 +73,22 @@ export const plugin = fromPromise(
         }
       }
 
-      const judge = async (explanation: string, patch: string, gate: Gate, stat: Stat | undefined) => {
-        const result = await ctx.generate
-          .text({ prompt: judgePrompt(explanation, patch, gate, stat) })
-          .catch(() => undefined)
-        if (!result) return undefined
-        return parseVerdict(result.text)
-      }
+      // The model each session last used, so the explanation is judged by the model that person already chose.
+      const sessionModels = new Map<string, { id: string; providerID: string; variant?: string }>()
+      await ctx.session.hook("model.request", (event) => {
+        if (event.kind !== "primary") return
+        sessionModels.set(event.sessionID, {
+          id: event.model.id,
+          providerID: event.model.providerID,
+          ...(event.model.variant === undefined ? {} : { variant: event.model.variant }),
+        })
+      })
+
+      const judge = async (sessionID: string, explanation: string, patch: string, gate: Gate, stat: Stat | undefined) =>
+        ctx.generate
+          .text({ prompt: judgePrompt(explanation, patch, gate, stat), model: sessionModels.get(sessionID) })
+          .then((result) => parseVerdict(result.text) ?? { error: "The model's reply was not a verdict." })
+          .catch((error: unknown) => ({ error: `The model could not judge: ${describeError(error)}` }))
 
       await ctx.tool.hook("execute.before", async (event) => {
         if (event.tool !== "shell" && !event.tool.endsWith(".shell")) return
@@ -148,8 +157,9 @@ export const plugin = fromPromise(
 
           const explanation = String(state.answer.explanation ?? "").trim()
           if (!change.patch) return log("unjudged", { explanation, feedback: "The diff could not be read." })
-          const verdict = await judge(explanation, change.patch, gate, stat)
-          if (!verdict) return log("unjudged", { explanation, feedback: "No model was available to judge." })
+          const verdict = await judge(sessionID, explanation, change.patch, gate, stat)
+          // When no model can judge, the merge goes ahead and the log says so, rather than leaving the person stuck.
+          if ("error" in verdict) return log("unjudged", { explanation, feedback: verdict.error })
           if (verdict.pass) {
             if (key) await ctx.storage.set(key, { time: new Date().toISOString(), explanation })
             return log("pass", { explanation, feedback: verdict.feedback })
@@ -406,6 +416,12 @@ function parseJson(text: string): unknown {
   } catch {
     return undefined
   }
+}
+
+function describeError(error: unknown) {
+  if (error instanceof Error) return error.message
+  if (isRecord(error) && typeof error.message === "string") return error.message
+  return String(error)
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

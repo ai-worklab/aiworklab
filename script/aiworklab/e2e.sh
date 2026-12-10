@@ -103,19 +103,26 @@ echo "blocked, and logged as cancelled"
 step "3. The same merge goes through after an explanation that matches the diff"
 make_repo "$work/explained"
 before=$(log_lines)
-session=$(api POST /api/session -d "$(jq -cn --arg dir "$work/explained" \
-    '{location: {directory: $dir}, permissions: [{action: "*", resource: "*", effect: "allow"}]}')" | jq -r '.data.id // .id')
-[[ -n "$session" && "$session" != "null" ]] || fail "could not create a session"
-api POST "/api/session/$session/prompt" -d "$(jq -cn --arg text "$merge_prompt" '{text: $text}')" >/dev/null
+created=$(api POST /api/session -d "$(jq -cn --arg dir "$work/explained" \
+    '{location: {directory: $dir}, permissions: [{action: "*", resource: "*", effect: "allow"}]}')" 2>&1) \
+    || fail "could not create a session: $created"
+session=$(jq -r 'if (.data | type) == "object" then .data.id elif (.id | type) == "string" then .id else empty end' \
+    <<<"$created" 2>/dev/null || true)
+[[ -n "$session" ]] || fail "could not read the session ID from: $created"
+echo "session $session"
+prompted=$(api POST "/api/session/$session/prompt" -d "$(jq -cn --arg text "$merge_prompt" '{text: $text}')" 2>&1) \
+    || fail "could not send the prompt: $prompted"
 
 answered=0
 seen=" "
 for _ in $(seq 1 240); do
     if merged "$work/explained"; then break; fi
     forms=$(api GET "/api/session/$session/form" 2>/dev/null || echo '{"data":[]}')
-    id=$(jq -r --arg seen "$seen" '(.data // .)
-        | map(select((.state.status? // "pending") == "pending" and ($seen | contains(" " + .id + " ") | not)))
-        | .[0].id // empty' <<<"$forms")
+    id=$(jq -r --arg seen "$seen" '(if type == "object" then .data else . end) // []
+        | if type == "array" then . else [] end
+        | map(select(type == "object" and (.state.status? // "pending") == "pending"))
+        | map(select(. as $form | $seen | contains(" " + $form.id + " ") | not))
+        | .[0].id // empty' <<<"$forms" 2>/dev/null || { echo "unexpected form list: $forms" >&2; true; })
     if [[ -n "$id" ]]; then
         [[ "$answered" -lt 2 ]] || fail "the explanation was rejected twice"
         seen="$seen$id "

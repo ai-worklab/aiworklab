@@ -96,6 +96,27 @@ echo "$out" | tail -5
 grep -q "aiworklab auth login" <<<"$out" || fail "a fresh install did not ask the user to sign in"
 grep -qx "PONG" <<<"$out" && fail "a fresh install answered without anyone signing in"
 
+# The full-screen app opens the sign-in screen. tmux gives it a real terminal to draw in.
+if command -v tmux >/dev/null 2>&1; then
+    tmux new-session -d -s aiworklab-e2e -x 120 -y 40 \
+        "cd '$work' && env -u OPENAI_API_KEY -u ANTHROPIC_API_KEY -u OPENROUTER_API_KEY -u GEMINI_API_KEY \
+        XDG_DATA_HOME='$work/fresh/data' XDG_CONFIG_HOME='$work/fresh/config' XDG_STATE_HOME='$work/fresh/state' \
+        XDG_CACHE_HOME='$work/fresh/cache' '$bin' --standalone; sleep 30"
+    screen=""
+    for _ in $(seq 1 45); do
+        screen=$(tmux capture-pane -p -t aiworklab-e2e 2>/dev/null || true)
+        grep -q "Welcome to aiworklab" <<<"$screen" && break
+        sleep 1
+    done
+    tmux kill-session -t aiworklab-e2e 2>/dev/null || true
+    echo "--- first launch screen"
+    sed -e '/^[[:space:]]*$/d' <<<"$screen"
+    for line in "Welcome to aiworklab" "Sign in with ChatGPT" "Sign in with Claude" "Sign in with GitHub Copilot" "Use an API key"; do
+        grep -q "$line" <<<"$screen" || fail "the first launch screen is missing: $line"
+    done
+    echo "first launch shows the sign-in screen"
+fi
+
 if [[ -z "${OPENAI_API_KEY:-}${ANTHROPIC_API_KEY:-}${OPENROUTER_API_KEY:-}${GEMINI_API_KEY:-}" ]]; then
     printf '\nSkipping the explain-to-merge checks: no model key. Set OPENAI_API_KEY, ANTHROPIC_API_KEY,\n'
     printf 'OPENROUTER_API_KEY or GEMINI_API_KEY (in CI, as a repository secret) to run them.\n'

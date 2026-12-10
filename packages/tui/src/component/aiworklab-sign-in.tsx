@@ -33,25 +33,25 @@ export function DialogSignIn(props: { onConnected: (integrationID?: string) => v
         {
           title: "Sign in with ChatGPT",
           value: "openai",
-          description: "Use your ChatGPT plan",
+          description: "Your ChatGPT plan",
           onSelect: () => connect("openai"),
         },
         {
           title: "Sign in with Claude",
           value: "claude-agent",
-          description: "Use your Claude plan through Claude Code on this computer",
+          description: "Claude plan, via Claude Code",
           onSelect: () => connect("claude-agent"),
         },
         {
           title: "Sign in with GitHub Copilot",
           value: "github-copilot",
-          description: "Use your Copilot plan",
+          description: "Your Copilot plan",
           onSelect: () => connect("github-copilot"),
         },
         {
           title: "Use an API key",
           value: "key",
-          description: "Anthropic, OpenAI, Google, OpenRouter and more",
+          description: "Anthropic, OpenAI, Google, more",
           onSelect: () => connect(),
         },
         {

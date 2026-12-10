@@ -27,12 +27,14 @@ One command, on macOS, Linux or Windows (Git Bash):
 curl -fsSL https://raw.githubusercontent.com/ai-worklab/aiworklab/main/install | bash
 ```
 
-The installer picks the right build for your machine, checks it against the release's SHA-256 checksums, puts it in `~/.aiworklab/bin` and adds that folder to your `PATH`. Then, in any project:
+The installer picks the right build for your machine, checks it against the release's SHA-256 checksums, puts it in `~/.aiworklab/bin`, and links it into a folder already on your `PATH` so it works in the same terminal. Then, in any project:
 
 ```sh
 cd your-project
 aiworklab
 ```
+
+That's it: no account or key needed. Out of the box aiworklab uses the free models of OpenCode Zen, the hosted service of the OpenCode project it is built on. Connect your own model whenever you like with `aiworklab auth login` (see [Models](#models)).
 
 | | |
 | --- | --- |
@@ -52,10 +54,10 @@ When the agent is about to merge agent-written work into a protected branch, aiw
 1. **It notices the merge.** Before any shell command runs, aiworklab checks for `git merge` into a protected branch, `git push` to one, `gh pr merge` or `glab mr merge`.
 2. **It skips small changes.** Under 30 changed lines (lockfiles don't count), the merge goes through untouched. One beat of friction where it teaches, none where it doesn't.
 3. **You explain it.** A form opens in the session: *in 2 to 3 sentences, what does this change do and why?* You type the answer yourself, in your own words.
-4. **Your model checks you.** The explanation and the diff go to the model you already use. If the explanation is specific and matches the diff, the merge runs. If not, you get feedback on what it misses, without the answer, and up to three tries.
+4. **Your model checks you.** The explanation and the diff go to the model you already use. If the explanation is specific and matches the diff, the merge runs. If not, you get feedback on what it misses, without the answer, and up to three tries. Free hosted models may refuse this check; then your explanation is still required and logged, marked as not graded. Connect your own model to have every explanation checked.
 5. **Or force it, on the record.** You can choose to force-merge without explaining. You give a reason, and it is logged.
 
-Every decision (pass, fail, force, cancel) is appended to `explain-to-merge.jsonl` in aiworklab's data folder (`~/.local/share/aiworklab` on Linux). A change you have already explained isn't asked about again.
+Every decision (pass, fail, not graded, force, cancel) is appended to `explain-to-merge.jsonl` in aiworklab's data folder (`~/.local/share/aiworklab` on Linux). A change you have already explained isn't asked about again.
 
 | Setting | Default | |
 | --- | --- | --- |

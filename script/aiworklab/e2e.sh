@@ -3,7 +3,8 @@
 #
 #   1. The default model answers out of the box.
 #   2. Explain-to-merge blocks a merge into main that nobody explained (headless `aiworklab run` cannot answer forms).
-#   3. Explain-to-merge lets the same merge through after a person's explanation passes the check.
+#   3. Explain-to-merge asks for an explanation before the same merge goes through, and logs whether a model judged it
+#      (set AIWORKLAB_E2E_REQUIRE_JUDGE=1 when a model of your own is configured, to require a passing judgement).
 #
 # Needs aiworklab on PATH (or AIWORKLAB_BIN), git and jq.
 set -euo pipefail
@@ -100,7 +101,7 @@ merged "$work/blocked" && fail "feature was merged into main without an explanat
 tail -n +"$((before + 1))" "$log" 2>/dev/null | grep -q '"decision":"cancelled"' || fail "no cancelled decision was logged"
 echo "blocked, and logged as cancelled"
 
-step "3. The same merge goes through after an explanation that matches the diff"
+step "3. The same merge goes through once a person explains it"
 make_repo "$work/explained"
 before=$(log_lines)
 created=$(api POST /api/session -d "$(jq -cn --arg dir "$work/explained" \
@@ -134,8 +135,12 @@ for _ in $(seq 1 240); do
     sleep 2
 done
 merged "$work/explained" || fail "feature was not merged after the explanation"
-tail -n +"$((before + 1))" "$log" | grep -q '"decision":"pass"' || fail "no pass decision was logged"
-echo "merged after $answered explanation(s), logged as pass"
+[[ "$answered" -ge 1 ]] || fail "the merge went through without asking for an explanation"
+decision=$(tail -n +"$((before + 1))" "$log" | jq -r 'select(.decision == "pass" or .decision == "unjudged") | .decision' | tail -1)
+[[ -n "$decision" ]] || fail "no pass or unjudged decision was logged"
+echo "merged after $answered explanation(s), logged as $decision"
+# Free hosted models can refuse the judging call; with your own model (an API key or subscription) it must pass.
+if [[ "${AIWORKLAB_E2E_REQUIRE_JUDGE:-}" == "1" && "$decision" != "pass" ]]; then fail "the explanation was not judged"; fi
 
 step "Explain-to-merge log"
 tail -n +"$((before + 1))" "$log" | jq -c '{decision, gate, stat, feedback}'

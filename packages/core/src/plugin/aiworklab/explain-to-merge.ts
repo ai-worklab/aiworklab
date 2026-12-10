@@ -84,11 +84,21 @@ export const plugin = fromPromise(
         })
       })
 
-      const judge = async (sessionID: string, explanation: string, patch: string, gate: Gate, stat: Stat | undefined) =>
-        ctx.generate
-          .text({ prompt: judgePrompt(explanation, patch, gate, stat), model: sessionModels.get(sessionID) })
-          .then((result) => parseVerdict(result.text) ?? { error: "The model's reply was not a verdict." })
-          .catch((error: unknown) => ({ error: `The model could not judge: ${describeError(error)}` }))
+      // Judging runs inside the session, so it uses that session's model and is billed and attributed like the rest
+      // of the session (hosted free tiers refuse one-shot calls that belong to no session). A stateless call with the
+      // session's model is the fallback.
+      const judge = async (sessionID: string, explanation: string, patch: string, gate: Gate, stat: Stat | undefined) => {
+        const prompt = judgePrompt(explanation, patch, gate, stat)
+        const reply = await ctx.session.generate({ sessionID, prompt }).catch((inSession: unknown) =>
+          ctx.generate
+            .text({ prompt, model: sessionModels.get(sessionID) })
+            .catch((stateless: unknown) => ({
+              error: `The model could not judge: ${describeError(inSession)} / ${describeError(stateless)}`,
+            })),
+        )
+        if ("error" in reply) return reply
+        return parseVerdict(reply.text) ?? { error: "The model's reply was not a verdict." }
+      }
 
       await ctx.tool.hook("execute.before", async (event) => {
         if (event.tool !== "shell" && !event.tool.endsWith(".shell")) return

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# End-to-end check of an installed aiworklab, run the way a new user would: no API keys, no configuration.
+# End-to-end check of an installed aiworklab, run the way a new user would.
 #
-#   1. The default model answers out of the box.
+#   1. With nothing connected, aiworklab asks you to sign in (no hosted free models are used).
 #   2. Explain-to-merge blocks a merge into main that nobody explained (headless `aiworklab run` cannot answer forms).
-#   3. Explain-to-merge asks for an explanation before the same merge goes through, and logs whether a model judged it
-#      (set AIWORKLAB_E2E_REQUIRE_JUDGE=1 when a model of your own is configured, to require a passing judgement).
+#   3. Explain-to-merge asks for an explanation before the same merge goes through, and a model judges it.
 #
-# Needs aiworklab on PATH (or AIWORKLAB_BIN), git and jq.
+# Steps 2 and 3 need a model: set OPENAI_API_KEY, ANTHROPIC_API_KEY, OPENROUTER_API_KEY or GEMINI_API_KEY. Without
+# one they are skipped. Needs aiworklab on PATH (or AIWORKLAB_BIN), git and jq.
 set -euo pipefail
 
 bin="${AIWORKLAB_BIN:-aiworklab}"
@@ -88,10 +88,20 @@ api() { "$bin" api "$@"; }
 
 "$bin" --version
 
-step "1. The default model answers with no setup"
-out="$(cd "$work" && "$bin" run "Reply with exactly the single word READY and nothing else." 2>&1)" || true
+step "1. With nothing connected, aiworklab asks you to sign in"
+out="$(cd "$work" && env -u OPENAI_API_KEY -u ANTHROPIC_API_KEY -u OPENROUTER_API_KEY -u GEMINI_API_KEY \
+    XDG_DATA_HOME="$work/fresh/data" XDG_CONFIG_HOME="$work/fresh/config" XDG_STATE_HOME="$work/fresh/state" \
+    XDG_CACHE_HOME="$work/fresh/cache" "$bin" run --standalone "Reply with the single word PONG." 2>&1)" || true
 echo "$out" | tail -5
-grep -qi "ready" <<<"$out" || fail "the default model did not answer"
+grep -q "aiworklab auth login" <<<"$out" || fail "a fresh install did not ask the user to sign in"
+grep -qx "PONG" <<<"$out" && fail "a fresh install answered without anyone signing in"
+
+if [[ -z "${OPENAI_API_KEY:-}${ANTHROPIC_API_KEY:-}${OPENROUTER_API_KEY:-}${GEMINI_API_KEY:-}" ]]; then
+    printf '\nSkipping the explain-to-merge checks: no model key. Set OPENAI_API_KEY, ANTHROPIC_API_KEY,\n'
+    printf 'OPENROUTER_API_KEY or GEMINI_API_KEY (in CI, as a repository secret) to run them.\n'
+    exit 0
+fi
+export AIWORKLAB_E2E_REQUIRE_JUDGE=1
 
 step "2. A merge into main that nobody explained is blocked"
 make_repo "$work/blocked"
@@ -139,7 +149,7 @@ merged "$work/explained" || fail "feature was not merged after the explanation"
 decision=$(tail -n +"$((before + 1))" "$log" | jq -r 'select(.decision == "pass" or .decision == "unjudged") | .decision' | tail -1)
 [[ -n "$decision" ]] || fail "no pass or unjudged decision was logged"
 echo "merged after $answered explanation(s), logged as $decision"
-# Free hosted models can refuse the judging call; with your own model (an API key or subscription) it must pass.
+# With a model of your own (an API key or subscription) the judgement must pass.
 if [[ "${AIWORKLAB_E2E_REQUIRE_JUDGE:-}" == "1" && "$decision" != "pass" ]]; then fail "the explanation was not judged"; fi
 
 step "Explain-to-merge log"

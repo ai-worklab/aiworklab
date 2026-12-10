@@ -141,5 +141,6 @@ jobs:
   verify-install:
     needs: [build, publish]
     uses: ./.github/workflows/aiworklab-install-check.yml
+    secrets: inherit
     with:
       version: ${{ needs.build.outputs.version }}

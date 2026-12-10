@@ -252,6 +252,7 @@ echo
 echo -e "  cd <your project>"
 echo -e "  aiworklab"
 echo
+echo -e "${MUTED}On first launch, sign in with your ChatGPT, Claude or GitHub Copilot account, or an API key.${NC}"
 if [[ -n "$linked_dir" ]]; then
     info "Linked from $linked_dir, so you can run aiworklab in this terminal now."
 elif [[ "${restart_hint:-false}" == "true" ]]; then

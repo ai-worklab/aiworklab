@@ -1,7 +1,7 @@
 name: aiworklab check
 
 # Type-checks the packages aiworklab changes, runs the explain-to-merge tests, builds and starts a Linux binary, then
-# runs it end to end the way a new user would: no API keys, the default free model, and explain-to-merge on a real repo.
+# runs it end to end the way a new user would: asked to sign in first, then explain-to-merge on a real repo.
 
 on:
   push:
@@ -98,5 +98,11 @@ jobs:
           chmod +x dist/aiworklab
           ./install --binary dist/aiworklab
 
-      - name: End to end, with no keys or configuration
+      # Explain-to-merge is checked against a real model when one of these repository secrets is set.
+      - name: End to end
         run: script/aiworklab/e2e.sh
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

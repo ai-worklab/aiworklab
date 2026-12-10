@@ -15,6 +15,15 @@ on:
       version:
         required: false
         type: string
+    secrets:
+      OPENAI_API_KEY:
+        required: false
+      ANTHROPIC_API_KEY:
+        required: false
+      OPENROUTER_API_KEY:
+        required: false
+      GEMINI_API_KEY:
+        required: false
 
 permissions:
   contents: read
@@ -53,6 +62,11 @@ jobs:
           "$binary" --version | tee version.txt
           if [[ -n "$VERSION" ]]; then grep -F "$VERSION" version.txt; fi
 
-      - name: End to end, with no keys or configuration
+      - name: End to end
         if: matrix.e2e
         run: AIWORKLAB_BIN="$HOME/.aiworklab/bin/aiworklab" script/aiworklab/e2e.sh
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

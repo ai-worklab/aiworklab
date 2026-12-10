@@ -34,7 +34,7 @@ cd your-project
 aiworklab
 ```
 
-That's it: no account or key needed. Out of the box aiworklab uses the free models of OpenCode Zen, the hosted service of the OpenCode project it is built on. Connect your own model whenever you like with `aiworklab auth login` (see [Models](#models)).
+On first launch, aiworklab asks you to sign in with an account you already have (ChatGPT, Claude or GitHub Copilot) or an API key. Your prompts go straight to that provider; AI Work Lab never sees them and never charges for tokens. See [Models](#models).
 
 | | |
 | --- | --- |
@@ -54,7 +54,7 @@ When the agent is about to merge agent-written work into a protected branch, aiw
 1. **It notices the merge.** Before any shell command runs, aiworklab checks for `git merge` into a protected branch, `git push` to one, `gh pr merge` or `glab mr merge`.
 2. **It skips small changes.** Under 30 changed lines (lockfiles don't count), the merge goes through untouched. One beat of friction where it teaches, none where it doesn't.
 3. **You explain it.** A form opens in the session: *in 2 to 3 sentences, what does this change do and why?* You type the answer yourself, in your own words.
-4. **Your model checks you.** The explanation and the diff go to the model you already use. If the explanation is specific and matches the diff, the merge runs. If not, you get feedback on what it misses, without the answer, and up to three tries. Free hosted models may refuse this check; then your explanation is still required and logged, marked as not graded. Connect your own model to have every explanation checked.
+4. **Your model checks you.** The explanation and the diff go to the model you already use. If the explanation is specific and matches the diff, the merge runs. If not, you get feedback on what it misses, without the answer, and up to three tries. If the model can't be reached, your explanation is still required and logged, marked as not graded.
 5. **Or force it, on the record.** You can choose to force-merge without explaining. You give a reason, and it is logged.
 
 Every decision (pass, fail, not graded, force, cancel) is appended to `explain-to-merge.jsonl` in aiworklab's data folder (`~/.local/share/aiworklab` on Linux). A change you have already explained isn't asked about again.
@@ -73,11 +73,22 @@ The code is in [`packages/core/src/plugin/aiworklab/explain-to-merge.ts`](packag
 
 ## Models
 
-Bring your own model. aiworklab inherits OpenCode's provider support: Anthropic, OpenAI, Google, OpenRouter, GitHub Copilot, Amazon Bedrock, Azure and many more, plus local models through Ollama, LM Studio, vLLM or any OpenAI-compatible server. Prompts go from your machine to your provider; AI Work Lab never sees them and never charges for tokens.
+Bring your own model. The first time you start aiworklab, it offers:
+
+| | |
+| --- | --- |
+| **Sign in with ChatGPT** | Your ChatGPT plan |
+| **Sign in with Claude** | Your Claude plan, through [Claude Code](https://code.claude.com/docs/en/setup) on your computer |
+| **Sign in with GitHub Copilot** | Your Copilot plan |
+| **Use an API key** | Anthropic, OpenAI, Google, OpenRouter, Amazon Bedrock, Azure and many more, plus local models through Ollama, LM Studio, vLLM or any OpenAI-compatible server |
+
+Sign in or add another provider at any time with `/connect` inside aiworklab, or from the terminal:
 
 ```sh
 aiworklab auth login
 ```
+
+An API key in your environment (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY` and so on) is picked up without signing in. Prompts go from your machine to your provider; AI Work Lab never sees them and never charges for tokens.
 
 Project configuration uses the same files as OpenCode (`opencode.json` and the `.opencode/` folder), so an existing OpenCode setup works as it is.
 

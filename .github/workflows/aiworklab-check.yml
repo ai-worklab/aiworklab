@@ -45,10 +45,17 @@ jobs:
         working-directory: packages/core
         run: bun test test/plugin/explain-to-merge.test.ts
 
+      # A test build carries the upcoming release's version, so services that check the client version (such as the
+      # free models' minimum version) treat it the way they will treat the release.
+      - id: version
+        name: Version
+        run: echo "version=$(jq -r .version package.json)-ci.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+
       - name: Build a Linux binary
         working-directory: packages/cli
         run: bun run build --single --skip-web-ui
         env:
+          OPENCODE_VERSION: ${{ steps.version.outputs.version }}
           OPENCODE_CHANNEL: ci
           GH_TOKEN: ${{ github.token }}
 

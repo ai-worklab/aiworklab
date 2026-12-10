@@ -9,7 +9,8 @@ import { roots } from "#global-roots"
 import { Flock } from "./flock.js"
 import { makeGlobalNode } from "./effect/app-node.js"
 
-const app = "opencode"
+// aiworklab: its own XDG directories, so it never shares state with an OpenCode install.
+const app = "aiworklab"
 const { data, cache, config, state, tmp } = roots(app)
 
 const paths = {

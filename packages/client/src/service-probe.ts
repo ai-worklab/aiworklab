@@ -41,7 +41,8 @@ function fail(message: string) {
  * always resolve the same registration path.
  */
 export function fallback() {
-  return join(process.env["XDG_STATE_HOME"] || join(homedir(), ".local", "state"), "opencode", "service.json")
+  // aiworklab: matches the app name in packages/util/src/global.ts.
+  return join(process.env["XDG_STATE_HOME"] || join(homedir(), ".local", "state"), "aiworklab", "service.json")
 }
 
 /** Whether two registrations describe the same service instance. */

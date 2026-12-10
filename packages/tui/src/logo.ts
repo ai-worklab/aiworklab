@@ -1,7 +1,16 @@
+// aiworklab: "ai" (muted) and "worklab" (bold), in the same block-letter style as the upstream logo.
 export const logo = {
-  left: ["                   ", "█▀▀█ █▀▀█ █▀▀█ █▀▀▄", "█__█ █__█ █^^^ █__█", "▀▀▀▀ █▀▀▀ ▀▀▀▀ ▀~~▀"],
-  right: ["             ▄     ", "█▀▀▀ █▀▀█ █▀▀█ █▀▀█", "█___ █__█ █__█ █^^^", "▀▀▀▀ ▀▀▀▀ ▀▀▀▀ ▀▀▀▀"],
+  left: ["     ▀", "█▀▀█ █", "█^^█ █", "▀~~▀ ▀"],
+  right: [
+    "                ▄    ▄      ▄   ",
+    "█ █ █ █▀▀█ █▀▀▀ █ ▄▀ █ █▀▀█ █▀▀█",
+    "█_█_█ █__█ █    █▀▄  █ █^^█ █__█",
+    "▀▀▀▀▀ ▀▀▀▀ ▀    ▀  ▀ ▀ ▀~~▀ ▀▀▀▀",
+  ],
 }
+
+// The mark shown when the terminal is too narrow for the full logo.
+export const mark = ["█▀▀█ █", "█^^█ █", "▀~~▀ ▀"]
 
 export const go = {
   left: ["    ", "█▀▀▀", "█_^█", "▀▀▀▀"],

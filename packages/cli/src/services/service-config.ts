@@ -64,8 +64,9 @@ export function defaultPort(channel = OPENCODE_CHANNEL, platform = process.platf
 }
 
 function channelPort(channel: string) {
-  if (channel === "latest" || channel === "dev" || channel === "beta" || channel === "next") return 0xc0de
-  if (channel === "local") return 0xc0df
+  // aiworklab: its own default ports, so it can run next to an OpenCode background service.
+  if (channel === "latest" || channel === "dev" || channel === "beta" || channel === "next") return 0xa1ab
+  if (channel === "local") return 0xa1ac
   return 10_000 + (Number.parseInt(Hash.fast(channel).slice(0, 8), 16) % 50_000)
 }
 

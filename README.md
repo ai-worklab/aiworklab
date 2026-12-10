@@ -1,114 +1,119 @@
+<a href="https://aiworklab.com">
+  <img src=".github/aiworklab/cli-card.png" alt="aiworklab CLI. Explain it. Then merge it. A coding agent for your terminal: before it merges a significant change, you explain it in your own words and your model checks you against the diff." width="100%">
+</a>
+
 <p align="center">
-  <a href="https://opencode.ai">
-    <picture>
-      <source srcset=".github/assets/logo-ornate-dark.svg" media="(prefers-color-scheme: dark)">
-      <source srcset=".github/assets/logo-ornate-light.svg" media="(prefers-color-scheme: light)">
-      <img src=".github/assets/logo-ornate-light.svg" alt="OpenCode logo">
-    </picture>
-  </a>
-</p>
-<p align="center">The open source AI coding agent.</p>
-<p align="center">
-  <a href="https://opencode.ai/discord"><img alt="Discord" src="https://img.shields.io/discord/1391832426048651334?style=flat-square&label=discord" /></a>
-  <a href="https://www.npmjs.com/package/@opencode/cli"><img alt="npm" src="https://img.shields.io/npm/v/@opencode/cli?style=flat-square" /></a>
-  <a href="https://github.com/anomalyco/opencode/actions/workflows/release.yml"><img alt="Build status" src="https://img.shields.io/github/actions/workflow/status/anomalyco/opencode/release.yml?style=flat-square&branch=dev" /></a>
+  <a href="https://aiworklab.com"><b>aiworklab.com</b></a> &nbsp;·&nbsp;
+  <a href="#install">Install</a> &nbsp;·&nbsp;
+  <a href="#explain-to-merge">Explain-to-merge</a> &nbsp;·&nbsp;
+  <a href="#models">Models</a> &nbsp;·&nbsp;
+  <a href="#build-from-source">Build from source</a> &nbsp;·&nbsp;
+  <a href="https://github.com/ai-worklab/aiworklab/releases">Releases</a>
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> |
-  <a href="README.zh.md">简体中文</a> |
-  <a href="README.zht.md">繁體中文</a> |
-  <a href="README.ko.md">한국어</a> |
-  <a href="README.de.md">Deutsch</a> |
-  <a href="README.es.md">Español</a> |
-  <a href="README.fr.md">Français</a> |
-  <a href="README.it.md">Italiano</a> |
-  <a href="README.da.md">Dansk</a> |
-  <a href="README.ja.md">日本語</a> |
-  <a href="README.pl.md">Polski</a> |
-  <a href="README.ru.md">Русский</a> |
-  <a href="README.bs.md">Bosanski</a> |
-  <a href="README.ar.md">العربية</a> |
-  <a href="README.no.md">Norsk</a> |
-  <a href="README.br.md">Português (Brasil)</a> |
-  <a href="README.th.md">ไทย</a> |
-  <a href="README.tr.md">Türkçe</a> |
-  <a href="README.uk.md">Українська</a> |
-  <a href="README.bn.md">বাংলা</a> |
-  <a href="README.gr.md">Ελληνικά</a> |
-  <a href="README.vi.md">Tiếng Việt</a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-141414?style=flat-square"></a>
+  <a href="https://github.com/ai-worklab/aiworklab/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/ai-worklab/aiworklab?style=flat-square&label=release&color=E8A33D&labelColor=141414"></a>
+  <a href="https://github.com/anomalyco/opencode"><img alt="Built on OpenCode" src="https://img.shields.io/badge/built%20on-OpenCode-F2EDE2?style=flat-square&labelColor=141414"></a>
 </p>
 
-[![OpenCode Terminal UI](services/site/public/v1/docs/assets/lander/screenshot.png)](https://opencode.ai)
+**aiworklab** is an open-source AI coding agent for your terminal, from [AI Work Lab](https://aiworklab.com). It does everything you expect from a coding agent: it reads your code, edits files, runs commands and works with the model you choose. It adds one thing: **before the agent merges a significant change, you explain that change in your own words.** Coding agents make engineers faster; aiworklab is built to keep them sharp too.
+
+## Install
+
+One command, on macOS, Linux or Windows (Git Bash):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ai-worklab/aiworklab/main/install | bash
+```
+
+The installer picks the right build for your machine, checks it against the release's SHA-256 checksums, puts it in `~/.aiworklab/bin` and adds that folder to your `PATH`. Then, in any project:
+
+```sh
+cd your-project
+aiworklab
+```
+
+| | |
+| --- | --- |
+| **Update** | `aiworklab upgrade` (aiworklab also checks for new releases on its own) |
+| **A specific version** | `curl -fsSL https://raw.githubusercontent.com/ai-worklab/aiworklab/main/install \| bash -s -- --version 2.5.1-awl.1` |
+| **Uninstall** | `curl -fsSL https://raw.githubusercontent.com/ai-worklab/aiworklab/main/install \| bash -s -- --uninstall` |
+| **Where things live** | Binary in `~/.aiworklab/bin`; sessions and settings in `~/.local/share/aiworklab` and `~/.config/aiworklab` |
+
+aiworklab keeps its own folders and its own background-service port, so it runs side by side with an OpenCode install without sharing state.
 
 ---
 
-### Installation
+## Explain-to-merge
 
-```bash
-# YOLO
-curl -fsSL https://opencode.ai/v2/install | bash
+When the agent is about to merge agent-written work into a protected branch, aiworklab stops and asks you to explain the change first.
 
-# Package managers
-npm i -g @opencode/cli@latest      # or bun/pnpm/yarn
-brew install anomalyco/tap/opencode-v2 # macOS and Linux (recommended, always up to date)
-brew install opencode              # macOS and Linux (official brew formula, updated less)
-sudo pacman -S opencode            # Arch Linux (Stable)
-paru -S opencode-beta              # Arch Linux (Latest from AUR)
-mise use -g opencode               # Any OS
-nix run github:anomalyco/opencode  # Nix
-```
+1. **It notices the merge.** Before any shell command runs, aiworklab checks for `git merge` into a protected branch, `git push` to one, `gh pr merge` or `glab mr merge`.
+2. **It skips small changes.** Under 30 changed lines (lockfiles don't count), the merge goes through untouched. One beat of friction where it teaches, none where it doesn't.
+3. **You explain it.** A form opens in the session: *in 2 to 3 sentences, what does this change do and why?* You type the answer yourself, in your own words.
+4. **Your model checks you.** The explanation and the diff go to the model you already use. If the explanation is specific and matches the diff, the merge runs. If not, you get feedback on what it misses, without the answer, and up to three tries.
+5. **Or force it, on the record.** You can choose to force-merge without explaining. You give a reason, and it is logged.
 
-> [!TIP]
-> Remove versions older than 0.1.x before installing.
+Every decision (pass, fail, force, cancel) is appended to `explain-to-merge.jsonl` in aiworklab's data folder (`~/.local/share/aiworklab` on Linux). A change you have already explained isn't asked about again.
 
-### Desktop App (BETA)
+| Setting | Default | |
+| --- | --- | --- |
+| `AIWORKLAB_EXPLAIN_TO_MERGE` | on | `off` turns the gate off |
+| `AIWORKLAB_EXPLAIN_MIN_LINES` | `30` | Smallest change, in added plus deleted lines, that is gated |
+| `AIWORKLAB_PROTECTED_BRANCHES` | `main,master,trunk,production` | Branches that `git merge` and `git push` are gated for |
 
-OpenCode is also available as a desktop application. Download it from [opencode.ai/download](https://opencode.ai/download).
+The gate lives in the agent, so it covers merges the agent makes. To require an explanation for every pull request, whoever opens it, add a required status check on GitHub as well.
 
-| Platform              | Download                           |
-| --------------------- | ---------------------------------- |
-| macOS (Apple Silicon) | `opencode-desktop-mac-arm64.dmg`   |
-| macOS (Intel)         | `opencode-desktop-mac-x64.dmg`     |
-| Windows               | `opencode-desktop-win-x64.exe`     |
-| Linux                 | `.deb`, `.rpm`, or `.AppImage`     |
-
-```bash
-# macOS (Homebrew)
-brew install --cask opencode-desktop
-```
-
-#### Installation Directory
-
-The install script installs OpenCode to `$HOME/.opencode/bin`.
-
-### Agents
-
-OpenCode includes two built-in agents you can switch between with the `Tab` key.
-
-- **build** - Default, full-access agent for development work
-- **plan** - Read-only agent for analysis and code exploration
-  - Denies file edits by default
-  - Asks permission before running bash commands
-  - Ideal for exploring unfamiliar codebases or planning changes
-
-Also included is a **general** subagent for complex searches and multistep tasks.
-This is used internally and can be invoked using `@general` in messages.
-
-Learn more about [agents](https://opencode.ai/docs/agents).
-
-### Documentation
-
-For more info on how to configure OpenCode, [**head over to our docs**](https://opencode.ai/docs).
-
-### Contributing
-
-If you're interested in contributing to OpenCode, please read our [contributing docs](./CONTRIBUTING.md) before submitting a pull request.
-
-### Building on OpenCode
-
-If you are working on a project that's related to OpenCode and is using "opencode" as part of its name, for example "opencode-dashboard" or "opencode-mobile", please add a note to your README to clarify that it is not built by the OpenCode team and is not affiliated with us in any way.
+The code is in [`packages/core/src/plugin/aiworklab/explain-to-merge.ts`](packages/core/src/plugin/aiworklab/explain-to-merge.ts).
 
 ---
 
-**Join our community** [Discord](https://discord.gg/opencode) | [X.com](https://x.com/opencode)
+## Models
+
+Bring your own model. aiworklab inherits OpenCode's provider support: Anthropic, OpenAI, Google, OpenRouter, GitHub Copilot, Amazon Bedrock, Azure and many more, plus local models through Ollama, LM Studio, vLLM or any OpenAI-compatible server. Prompts go from your machine to your provider; AI Work Lab never sees them and never charges for tokens.
+
+```sh
+aiworklab auth login
+```
+
+Project configuration uses the same files as OpenCode (`opencode.json` and the `.opencode/` folder), so an existing OpenCode setup works as it is.
+
+---
+
+## Build from source
+
+You need [Bun](https://bun.sh) 1.4.4.
+
+```sh
+git clone https://github.com/ai-worklab/aiworklab.git
+cd aiworklab
+bun install
+cd packages/cli
+bun run build --single              # builds dist/cli-<os>-<arch>/bin/aiworklab for this machine
+../../install --binary dist/cli-linux-x64/bin/aiworklab   # optional: install what you built
+```
+
+Releases are built by [GitHub Actions](.github/workflows/aiworklab-release.yml) for every platform when a `v*` tag is pushed, and published with checksums on the [releases page](https://github.com/ai-worklab/aiworklab/releases).
+
+### Staying close to OpenCode
+
+aiworklab is a small, deliberate fork. Changes to upstream files are kept short and marked with an `aiworklab:` comment, so new OpenCode releases merge cleanly:
+
+```sh
+script/aiworklab/sync-upstream.sh
+```
+
+---
+
+## Contact
+
+| | |
+| --- | --- |
+| Website | [aiworklab.com](https://aiworklab.com) |
+| Bugs and requests | [GitHub issues](https://github.com/ai-worklab/aiworklab/issues) |
+| Everything else | [aiworklab.com](https://aiworklab.com) |
+
+---
+
+<sub>aiworklab is free software under the MIT License. It is a fork of [OpenCode](https://github.com/anomalyco/opencode) (MIT), whose authors keep their copyright; see [LICENSE](LICENSE) and [NOTICE](NOTICE). aiworklab is not affiliated with or endorsed by Anomaly or the OpenCode project.</sub>

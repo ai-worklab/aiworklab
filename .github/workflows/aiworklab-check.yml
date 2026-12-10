@@ -1,0 +1,62 @@
+name: aiworklab check
+
+# Type-checks the packages aiworklab changes, runs the explain-to-merge tests, and builds and starts a Linux binary.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+        with:
+          bun-version: 1.4.4
+
+      - name: Type-check
+        run: |
+          set -euo pipefail
+          for package in util client plugin core tui cli; do
+            echo "::group::typecheck $package"
+            (cd "packages/$package" && bun run typecheck)
+            echo "::endgroup::"
+          done
+
+      - name: Test explain-to-merge
+        working-directory: packages/core
+        run: bun test test/plugin/explain-to-merge.test.ts
+
+      - name: Build a Linux binary
+        working-directory: packages/cli
+        run: bun run build --single --skip-web-ui
+        env:
+          OPENCODE_CHANNEL: ci
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          binary=packages/cli/dist/cli-linux-x64/bin/aiworklab
+          test -x "$binary"
+          "$binary" --version
+          "$binary" --help | head -40
+          ./install --binary "$binary" --no-modify-path
+          "$HOME/.aiworklab/bin/aiworklab" --version

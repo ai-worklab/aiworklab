@@ -1,0 +1,14 @@
+aiworklab
+Copyright (c) 2026 AI Work Lab
+
+This product is a fork of OpenCode (https://github.com/anomalyco/opencode),
+Copyright (c) 2025 opencode, released under the MIT License. The full license
+text is in the LICENSE file and applies to the whole of this software,
+including the changes made by AI Work Lab.
+
+aiworklab is not affiliated with or endorsed by Anomaly or the OpenCode
+project. The OpenCode name is used only to describe where this software
+comes from.
+
+Third-party packages that aiworklab depends on, and the tools bundled into its
+release binaries (such as ripgrep), keep their own licenses.

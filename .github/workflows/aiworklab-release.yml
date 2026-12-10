@@ -1,0 +1,138 @@
+name: aiworklab release
+
+# Builds aiworklab for every platform and publishes the binaries to a GitHub release.
+#
+# Release by pushing a tag:      git tag v2.5.1-awl.1 && git push origin v2.5.1-awl.1
+# or run this workflow by hand with a version.
+#
+# The installer (./install) downloads aiworklab-<target>.tar.gz (or .zip on Windows) and checks it against SHA256SUMS.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, without the leading v (for example 2.5.1-awl.1)"
+        required: true
+        type: string
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - id: version
+        name: Version
+        run: |
+          set -euo pipefail
+          version="${INPUT_VERSION:-${GITHUB_REF_NAME#v}}"
+          version="${version#v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Not a release version: $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+        with:
+          bun-version: 1.4.4
+
+      - name: Fetch the models catalog
+        run: bun packages/core/script/update-models-snapshot.ts .cache/models-catalog/api.json
+
+      - name: Build every platform
+        working-directory: packages/cli
+        run: bun run build && rm -rf dist/.bun
+        env:
+          OPENCODE_VERSION: ${{ steps.version.outputs.version }}
+          OPENCODE_CHANNEL: latest
+          OPENCODE_MODELS_SNAPSHOT: ${{ github.workspace }}/.cache/models-catalog/api.json
+          BUN_COMPILE_RELEASE: bun-v1.4.4
+          GH_TOKEN: ${{ github.token }} # read-only; raises the rate limit for Bun release downloads
+
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          binary=packages/cli/dist/cli-linux-x64/bin/aiworklab
+          "$binary" --version | tee /tmp/version.txt
+          grep -F "${{ steps.version.outputs.version }}" /tmp/version.txt
+
+      - name: Package
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          for dir in packages/cli/dist/cli-*/; do
+            dir="${dir%/}"
+            target="${dir##*/cli-}"
+            if [[ "$target" == windows-* ]]; then
+              (cd "$dir/bin" && zip -q -9 "$GITHUB_WORKSPACE/out/aiworklab-$target.zip" aiworklab.exe)
+            else
+              tar -czf "out/aiworklab-$target.tar.gz" -C "$dir/bin" aiworklab
+            fi
+          done
+          cp install out/install
+          (cd out && sha256sum aiworklab-* install > SHA256SUMS)
+          ls -la out
+          cat out/SHA256SUMS
+
+      - name: Upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: aiworklab-release
+          path: out
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: aiworklab-release
+          path: out
+
+      - name: Publish the GitHub release
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          notes=$(cat <<EOF
+          Install or update with one command:
+
+          \`\`\`sh
+          curl -fsSL https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/install | bash
+          \`\`\`
+
+          Binaries for macOS, Linux and Windows are attached below, with SHA-256 checksums in SHA256SUMS.
+          EOF
+          )
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" out/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "aiworklab $VERSION" --notes "$notes"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}

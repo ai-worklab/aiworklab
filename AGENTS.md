@@ -1,7 +1,15 @@
+## aiworklab fork
+
+- This repository is **aiworklab**, a fork of OpenCode (`anomalyco/opencode`). Its default branch is `main`; the `upstream` remote is OpenCode and its `dev` branch. Where this file says the default branch is `dev`, read `main`.
+- Keep changes to upstream files small and mark each one with an `aiworklab:` comment, so `script/aiworklab/sync-upstream.sh` can merge new OpenCode releases cleanly.
+- aiworklab's own code lives in `packages/core/src/plugin/aiworklab/` (explain-to-merge), `install`, `README.md`, `NOTICE`, `.github/aiworklab/`, `.github/workflows/aiworklab-*.yml` and `script/aiworklab/`.
+- Keep the `opencode.json` and `.opencode/` project config names and the `@opencode/*` package names; renaming them would break compatibility and every upstream merge.
+- Releases: push a tag such as `v2.5.1-awl.1` (the OpenCode version, then `-awl.<n>`). `.github/workflows/aiworklab-release.yml` builds every platform and publishes the GitHub release that `install` downloads.
+
 - After changing the public Protocol or Server `HttpApi`, run `bun run generate` from `packages/client`. Do not edit generated client files directly.
 - Keep runtime dependencies directed from Schema to Core and Protocol, then from Core and Protocol to Server. Client runtime code may depend on Schema and Protocol but never Core or Server; `sdk` composes Client, Core, and Server.
 - This repository does not use Changesets. Do not add `.changeset` files; follow the existing release workflow instead.
-- The default branch is `dev`. Base branches and worktrees on `origin/dev`, target PRs at `dev`, and diff against `origin/dev` unless told otherwise.
+- The default branch is `main` in aiworklab (`dev` upstream). Base branches and worktrees on `origin/main`, target PRs at `main`, and diff against `origin/main` unless told otherwise.
 
 ## Live TUI Testing
 

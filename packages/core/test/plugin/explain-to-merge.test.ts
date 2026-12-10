@@ -82,6 +82,18 @@ describe("aiworklab explain-to-merge", () => {
       feedback: "Too vague.",
     })
     expect(ExplainToMerge.parseVerdict("I think it passes")).toBeUndefined()
-    expect(ExplainToMerge.parseVerdict('{"verdict": PASS}')).toBeUndefined()
+    expect(ExplainToMerge.parseVerdict("")).toBeUndefined()
+  })
+
+  test("verdicts fall back to a leading PASS or FAIL word", () => {
+    expect(ExplainToMerge.parseVerdict("PASS — it names the helper and the backoff.")).toEqual({
+      pass: true,
+      feedback: "it names the helper and the backoff.",
+    })
+    expect(ExplainToMerge.parseVerdict("**FAIL**: it does not say why the export was added.")).toEqual({
+      pass: false,
+      feedback: "it does not say why the export was added.",
+    })
+    expect(ExplainToMerge.parseVerdict('{"verdict": PASS}')).toEqual({ pass: true, feedback: "}" })
   })
 })

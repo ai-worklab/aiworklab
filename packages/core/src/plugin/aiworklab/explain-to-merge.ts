@@ -97,7 +97,9 @@ export const plugin = fromPromise(
             })),
         )
         if ("error" in reply) return reply
-        return parseVerdict(reply.text) ?? { error: "The model's reply was not a verdict." }
+        return (
+          parseVerdict(reply.text) ?? { error: `The model's reply was not a verdict: ${reply.text.trim().slice(0, 300)}` }
+        )
       }
 
       await ctx.tool.hook("execute.before", async (event) => {
@@ -252,13 +254,22 @@ export function statOfPatch(patch: string): Stat {
 }
 
 export function parseVerdict(text: string) {
-  const match = text.match(/\{[\s\S]*\}/)
-  if (!match) return undefined
-  const parsed = parseJson(match[0])
-  if (!isRecord(parsed) || typeof parsed.verdict !== "string") return undefined
+  const parsed = parseJson(text.match(/\{[\s\S]*\}/)?.[0] ?? "")
+  if (isRecord(parsed) && typeof parsed.verdict === "string")
+    return {
+      pass: parsed.verdict.trim().toUpperCase() === "PASS",
+      feedback: typeof parsed.feedback === "string" ? parsed.feedback : "",
+    }
+  // Models that ignore the JSON instruction usually still lead with the verdict word.
+  const word = text.match(/\b(PASS|FAIL)\b/)
+  if (!word) return undefined
   return {
-    pass: parsed.verdict.trim().toUpperCase() === "PASS",
-    feedback: typeof parsed.feedback === "string" ? parsed.feedback : "",
+    pass: word[1] === "PASS",
+    feedback: text
+      .slice((word.index ?? 0) + 4)
+      .replace(/^[\s:.\-–—*]+/, "")
+      .trim()
+      .slice(0, 500),
   }
 }
 
@@ -372,6 +383,7 @@ function describe(gate: Gate, stat: Stat | undefined, attempt: number, feedback:
 function judgePrompt(explanation: string, patch: string, gate: Gate, stat: Stat | undefined) {
   const clipped = patch.length > maxDiffChars ? `${patch.slice(0, maxDiffChars)}\n[diff truncated]` : patch
   return [
+    "Stop working on the task for a moment. Do not call any tools and do not continue the conversation.",
     "You check whether an engineer understands a code change before it merges.",
     "An AI coding agent wrote the change. The engineer wrote the explanation below in their own words.",
     "Pass the explanation if it correctly states what the change does and why, in specific terms that match the diff.",
@@ -389,7 +401,7 @@ function judgePrompt(explanation: string, patch: string, gate: Gate, stat: Stat 
     clipped,
     "</diff>",
     "",
-    'Reply with JSON only: {"verdict": "PASS" or "FAIL", "feedback": "one or two sentences for the engineer"}.',
+    'Reply with this JSON object and nothing else: {"verdict": "PASS" or "FAIL", "feedback": "one or two sentences for the engineer"}.',
     "When failing, say what the explanation misses without giving away the answer.",
   ].join("\n")
 }

@@ -69,7 +69,15 @@ shell_configs() {
     esac
 }
 
+# Folders that are usually on PATH already; the installer links aiworklab into the first writable one.
+link_dirs=("$HOME/.local/bin" "$HOME/bin" "/opt/homebrew/bin" "/usr/local/bin")
+
 if [[ "$uninstall" == "true" ]]; then
+    for dir in "${link_dirs[@]}"; do
+        if [[ -L "$dir/$APP" && "$(readlink "$dir/$APP")" == "$INSTALL_DIR/$APP" ]]; then
+            rm -f "$dir/$APP" && info "Removed the link in $dir"
+        fi
+    done
     rm -f "$INSTALL_DIR/$APP" "$INSTALL_DIR/$APP.exe"
     rmdir "$INSTALL_DIR" 2>/dev/null || true
     for file in $(shell_configs); do
@@ -199,6 +207,17 @@ else
     fi
 fi
 
+# Link aiworklab into a folder that is already on PATH, so it runs in this terminal right away.
+linked_dir=""
+if [[ "$no_modify_path" != "true" && -x "$INSTALL_DIR/$APP" ]]; then
+    for dir in "${link_dirs[@]}"; do
+        [[ ":$PATH:" == *":$dir:"* && -d "$dir" && -w "$dir" ]] || continue
+        # Never replace another program's file; only a link this installer made.
+        if [[ -e "$dir/$APP" && ! -L "$dir/$APP" ]]; then continue; fi
+        if ln -sf "$INSTALL_DIR/$APP" "$dir/$APP" 2>/dev/null; then linked_dir="$dir"; break; fi
+    done
+fi
+
 if [[ "$no_modify_path" != "true" ]]; then
     if [[ -n "${GITHUB_ACTIONS:-}" && -n "${GITHUB_PATH:-}" ]]; then
         echo "$INSTALL_DIR" >> "$GITHUB_PATH"
@@ -233,7 +252,9 @@ echo
 echo -e "  cd <your project>"
 echo -e "  aiworklab"
 echo
-if [[ "${restart_hint:-false}" == "true" ]]; then
+if [[ -n "$linked_dir" ]]; then
+    info "Linked from $linked_dir, so you can run aiworklab in this terminal now."
+elif [[ "${restart_hint:-false}" == "true" ]]; then
     echo -e "${MUTED}Open a new terminal (or run: export PATH=\"$INSTALL_DIR:\$PATH\") so your shell finds aiworklab.${NC}"
 fi
 echo -e "${MUTED}Ship code with agents. Keep the craft. · https://aiworklab.com${NC}"

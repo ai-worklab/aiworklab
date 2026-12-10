@@ -85,17 +85,29 @@ export const plugin = fromPromise(
       })
 
       // Judging runs inside the session, so it uses that session's model and is billed and attributed like the rest
-      // of the session (hosted free tiers refuse one-shot calls that belong to no session). A stateless call with the
-      // session's model is the fallback.
+      // of the session (hosted free tiers refuse one-shot calls that belong to no session). The judging call sends
+      // only the judge prompt and no tools, so the model answers in text instead of continuing the session's task.
+      // A stateless call with the session's model is the fallback.
+      const judging = new Set<string>()
+      await ctx.session.hook("generate", (event) => {
+        if (!judging.has(event.sessionID)) return
+        event.tools = {}
+        event.messages = event.messages.slice(-1)
+      })
+
       const judge = async (sessionID: string, explanation: string, patch: string, gate: Gate, stat: Stat | undefined) => {
         const prompt = judgePrompt(explanation, patch, gate, stat)
-        const reply = await ctx.session.generate({ sessionID, prompt }).catch((inSession: unknown) =>
-          ctx.generate
-            .text({ prompt, model: sessionModels.get(sessionID) })
-            .catch((stateless: unknown) => ({
-              error: `The model could not judge: ${describeError(inSession)} / ${describeError(stateless)}`,
-            })),
-        )
+        judging.add(sessionID)
+        const reply = await ctx.session
+          .generate({ sessionID, prompt })
+          .finally(() => judging.delete(sessionID))
+          .catch((inSession: unknown) =>
+            ctx.generate
+              .text({ prompt, model: sessionModels.get(sessionID) })
+              .catch((stateless: unknown) => ({
+                error: `The model could not judge: ${describeError(inSession)} / ${describeError(stateless)}`,
+              })),
+          )
         if ("error" in reply) return reply
         return (
           parseVerdict(reply.text) ?? { error: `The model's reply was not a verdict: ${reply.text.trim().slice(0, 300)}` }
